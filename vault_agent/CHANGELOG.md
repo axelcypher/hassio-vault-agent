@@ -1,8 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Own AppArmor profile and read-only `/ssl` mapping (security rating 8).
+
 ## 0.1.0
 
 - First release: AppRole login, `secrets.yaml` from a KV v2 secret plus
   `extra_secrets`, extra files, change detection with backup, config check
   and restart/reload, one-shot import of an existing `secrets.yaml`.
-- Own AppArmor profile and read-only `/ssl` mapping (security rating 8).
