@@ -67,6 +67,7 @@ cat > "${WORK}/config/secrets.yaml" << 'EOF'
 mysql_string: mysql://ha
 oauth_secret: s3cr3t-oauth
 secure_devices_pin: 98765
+google_assistant_client_email: old@example.iam
 EOF
 cp "${WORK}/config/secrets.yaml" "${WORK}/original.yaml"
 
@@ -110,7 +111,7 @@ pass "no secret values in the log"
 write_options '+ {import_token: "e2e-root"}'
 start_addon
 sleep 15
-docker logs va-addon 2>&1 | grep -q "import: added to kv/homeassistant/secrets: secure_devices_pin" || fail "import"
+docker logs va-addon 2>&1 | grep -q "import: added to kv/homeassistant/secrets: google_assistant_client_email, secure_devices_pin" || fail "import"
 vault_cli kv get -mount=kv -field=mysql_string homeassistant/secrets | grep -q "mysql://ha" || fail "import overwrote values"
 grep -q "POST /addons/self/options" "${WORK}/log/requests.log" || fail "import_token not cleared"
 pass "import adds only missing keys and clears the token"
@@ -125,7 +126,10 @@ grep -q "POST /core/check" "${WORK}/log/requests.log" || fail "config check not 
 in_addon "ls /data/backups/secrets | grep -q ." || fail "no backup of the live file"
 in_addon "yq -e '.google_assistant_private_key | test(\"XYZ\")' /homeassistant/secrets.yaml" > /dev/null || fail "multiline key"
 in_addon "yq -e '.secure_devices_pin == 98765' /homeassistant/secrets.yaml" > /dev/null || fail "number type kept"
+[[ "$(in_addon "grep -c google_assistant_client_email /homeassistant/secrets.yaml")" == 1 ]] || fail "duplicate key"
+in_addon "yq -e '.google_assistant_client_email == \"ha@example.iam\"' /homeassistant/secrets.yaml" > /dev/null || fail "extra_secrets must win"
 pass "new keys rendered, backup written, one config check plus restart"
+pass "extra_secrets override keys of the same name without duplicates"
 
 # --- 3: change in Vault -> update and restart --------------------------------
 : > "${WORK}/log/requests.log"

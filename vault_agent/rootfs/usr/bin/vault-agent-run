@@ -59,13 +59,22 @@ template {
 build_secrets_template() {
     local file="${TEMPLATE_DIR}/secrets.yaml.ctmpl"
     local main_path count i name path key required="[]"
+    local skip
     main_path="$(kv_data_path "$(opt '.secrets_path' secrets)")"
+    # extra_secrets win over keys of the same name in the main secret (no duplicate YAML keys)
+    skip="$(jq -r '[.extra_secrets[].name | tojson] | join(" ")' "${OPTIONS_FILE}")"
     {
         echo '# Managed by the Vault Agent add-on. Manual changes are overwritten.'
         echo "# Source: ${main_path} and extra_secrets from the add-on options."
         echo "{{- with secret $(hcl_string "${main_path}") }}"
         echo '{{- range $k, $v := .Data.data }}'
+        if [[ -n "${skip}" ]]; then
+            echo "{{- if not (eq \$k ${skip}) }}"
+        fi
         echo '{{ $k | toJSON }}: {{ $v | toJSON }}'
+        if [[ -n "${skip}" ]]; then
+            echo '{{- end }}'
+        fi
         echo '{{- end }}'
         echo '{{- end }}'
         count="$(jq '.extra_secrets | length' "${OPTIONS_FILE}")"
