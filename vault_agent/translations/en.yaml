@@ -1,0 +1,47 @@
+configuration:
+  vault_addr:
+    name: Vault address
+    description: URL of the Vault server, e.g. https://vault.example.org
+  role_id:
+    name: AppRole role ID
+  secret_id:
+    name: AppRole secret ID
+  kv_mount:
+    name: KV mount
+    description: Mount path of the KV v2 secrets engine.
+  base_path:
+    name: Base path
+    description: Path below the mount that holds all Home Assistant secrets.
+  secrets_yaml:
+    name: Manage secrets.yaml
+    description: Render /config/secrets.yaml from Vault. Keep disabled until all keys are in Vault.
+  secrets_path:
+    name: Secret for secrets.yaml
+    description: Secret below the base path whose keys become secrets.yaml.
+  extra_secrets:
+    name: Extra secrets.yaml entries
+    description: Single fields from other secrets (name, path, key).
+  files:
+    name: Files
+    description: Extra files rendered into /config (path, destination, optional key and format).
+  on_change:
+    name: Action on change
+    description: Restart or reload Home Assistant when a file changed.
+  check_config:
+    name: Check configuration first
+  allow_key_removal:
+    name: Allow key removal
+    description: Allow a new secrets.yaml with fewer keys than the live file.
+  render_interval:
+    name: Render interval
+    description: How often secrets are re-read, e.g. 5m.
+  ca_cert:
+    name: CA certificate
+    description: Path of a CA certificate file for Vault, e.g. /ssl/vault-ca.pem.
+  tls_skip_verify:
+    name: Skip TLS verification
+  import_token:
+    name: One-shot import token
+    description: Token that may write the secrets path. Imports missing keys from secrets.yaml once and is removed afterwards.
+  log_level:
+    name: Log level

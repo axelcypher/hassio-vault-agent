@@ -1,0 +1,47 @@
+configuration:
+  vault_addr:
+    name: Vault-Adresse
+    description: URL des Vault-Servers, z. B. https://vault.example.org
+  role_id:
+    name: AppRole Role-ID
+  secret_id:
+    name: AppRole Secret-ID
+  kv_mount:
+    name: KV-Mount
+    description: Mount-Pfad der KV-v2-Secrets-Engine.
+  base_path:
+    name: Basispfad
+    description: Pfad unterhalb des Mounts mit allen Home-Assistant-Secrets.
+  secrets_yaml:
+    name: secrets.yaml verwalten
+    description: /config/secrets.yaml aus Vault erzeugen. Erst einschalten, wenn alle Schlüssel in Vault liegen.
+  secrets_path:
+    name: Secret für secrets.yaml
+    description: Secret unterhalb des Basispfads, dessen Schlüssel in secrets.yaml landen.
+  extra_secrets:
+    name: Zusätzliche Einträge in secrets.yaml
+    description: Einzelne Felder aus anderen Secrets (name, path, key).
+  files:
+    name: Dateien
+    description: Weitere Dateien in /config (path, destination, optional key und format).
+  on_change:
+    name: Aktion bei Änderung
+    description: Home Assistant bei einer Änderung neu starten oder neu laden.
+  check_config:
+    name: Vorher Konfiguration prüfen
+  allow_key_removal:
+    name: Entfernen von Schlüsseln erlauben
+    description: Neue secrets.yaml darf weniger Schlüssel haben als die bestehende.
+  render_interval:
+    name: Abfrageintervall
+    description: Wie oft die Secrets neu gelesen werden, z. B. 5m.
+  ca_cert:
+    name: CA-Zertifikat
+    description: Pfad einer CA-Zertifikatsdatei für Vault, z. B. /ssl/vault-ca.pem.
+  tls_skip_verify:
+    name: TLS-Prüfung überspringen
+  import_token:
+    name: Einmal-Token für den Import
+    description: Token mit Schreibrecht auf den Secret-Pfad. Übernimmt fehlende Schlüssel einmalig aus secrets.yaml und wird danach entfernt.
+  log_level:
+    name: Log-Level

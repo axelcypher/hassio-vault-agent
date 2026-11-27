@@ -1,0 +1,58 @@
+name: Vault Agent
+version: "0.1.0"
+slug: vault_agent
+description: Renders secrets.yaml and secret files from HashiCorp Vault into /config
+url: https://github.com/axelcypher/hassio-vault-agent/tree/main/vault_agent
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: services
+boot: auto
+watchdog: false
+hassio_api: true
+hassio_role: homeassistant
+homeassistant_api: true
+map:
+  - type: homeassistant_config
+    read_only: false
+backup_exclude:
+  - rendered/*
+options:
+  kv_mount: kv
+  base_path: homeassistant
+  secrets_yaml: false
+  secrets_path: secrets
+  extra_secrets: []
+  files: []
+  on_change: restart
+  check_config: true
+  allow_key_removal: false
+  render_interval: 5m
+  tls_skip_verify: false
+  log_level: info
+schema:
+  vault_addr: url?
+  role_id: str?
+  secret_id: password?
+  kv_mount: str
+  base_path: str
+  secrets_yaml: bool
+  secrets_path: str
+  extra_secrets:
+    - name: match(^[A-Za-z0-9_.-]+$)
+      path: str
+      key: str
+  files:
+    - path: str
+      key: str?
+      destination: str
+      format: list(json|raw)?
+  on_change: list(restart|reload|none)
+  check_config: bool
+  allow_key_removal: bool
+  render_interval: match(^[0-9]+[smh]$)
+  ca_cert: str?
+  tls_skip_verify: bool
+  import_token: password?
+  log_level: list(trace|debug|info|warn|error)

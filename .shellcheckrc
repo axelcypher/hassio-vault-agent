@@ -1,0 +1,2 @@
+# Shared constants in common.sh are used by the sourcing scripts; template text is single-quoted on purpose.
+disable=SC2034,SC2012,SC2016

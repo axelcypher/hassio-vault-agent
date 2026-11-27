@@ -1,0 +1,210 @@
+#!/usr/bin/with-contenv bash
+# shellcheck shell=bash
+# Entry point of the Vault Agent add-on.
+# Generates the Vault Agent config and templates from the add-on options,
+# runs the optional one-shot import and supervises Vault Agent plus the
+# action loop that restarts or reloads Home Assistant after a change.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source /usr/lib/vault-agent/common.sh
+
+hcl_string() {
+    # Quote a value as an HCL/JSON string.
+    jq -Rn --arg v "$1" '$v'
+}
+
+kv_data_path() {
+    # kv_data_path <relative path below base_path>
+    local mount base
+    mount="$(opt '.kv_mount' kv)"
+    base="$(opt '.base_path' homeassistant)"
+    printf '%s/data/%s/%s' "${mount}" "${base%/}" "${1#/}"
+}
+
+safe_destination() {
+    # Reject absolute paths and path traversal; destinations are relative to /config.
+    local dest="$1"
+    if [[ -z "${dest}" || "${dest}" == /* || "${dest}" == *..* ]]; then
+        return 1
+    fi
+    return 0
+}
+
+write_meta() {
+    # write_meta <id> <destination> <format> <required keys json array>
+    jq -n --arg dest "$2" --arg format "$3" --argjson required "$4" \
+        '{destination: $dest, format: $format, required: $required}' > "${META_DIR}/$1.json"
+}
+
+TEMPLATE_BLOCKS=""
+
+add_template() {
+    # add_template <id> <template file>
+    local id="$1" source="$2"
+    TEMPLATE_BLOCKS+="
+template {
+  source               = $(hcl_string "${source}")
+  destination          = $(hcl_string "${RENDER_DIR}/${id}")
+  perms                = \"0600\"
+  error_on_missing_key = true
+  exec {
+    command = [\"/usr/lib/vault-agent/deploy.sh\", $(hcl_string "${id}")]
+    timeout = \"120s\"
+  }
+}
+"
+}
+
+build_secrets_template() {
+    local file="${TEMPLATE_DIR}/secrets.yaml.ctmpl"
+    local main_path count i name path key required="[]"
+    main_path="$(kv_data_path "$(opt '.secrets_path' secrets)")"
+    {
+        echo '# Managed by the Vault Agent add-on. Manual changes are overwritten.'
+        echo "# Source: ${main_path} and extra_secrets from the add-on options."
+        echo "{{- with secret $(hcl_string "${main_path}") }}"
+        echo '{{- range $k, $v := .Data.data }}'
+        echo '{{ $k | toJSON }}: {{ $v | toJSON }}'
+        echo '{{- end }}'
+        echo '{{- end }}'
+        count="$(jq '.extra_secrets | length' "${OPTIONS_FILE}")"
+        for ((i = 0; i < count; i++)); do
+            name="$(jq -r ".extra_secrets[${i}].name" "${OPTIONS_FILE}")"
+            path="$(kv_data_path "$(jq -r ".extra_secrets[${i}].path" "${OPTIONS_FILE}")")"
+            key="$(jq -r ".extra_secrets[${i}].key" "${OPTIONS_FILE}")"
+            echo "{{- with secret $(hcl_string "${path}") }}"
+            echo "$(hcl_string "${name}"): {{ index .Data.data $(hcl_string "${key}") | toJSON }}"
+            echo '{{- end }}'
+            required="$(jq -c --arg n "${name}" '. + [$n]' <<< "${required}")"
+        done
+    } > "${file}"
+    write_meta secrets "secrets.yaml" yaml "${required}"
+    add_template secrets "${file}"
+}
+
+build_file_templates() {
+    local count i path key dest format id file
+    count="$(jq '.files | length' "${OPTIONS_FILE}")"
+    for ((i = 0; i < count; i++)); do
+        path="$(kv_data_path "$(jq -r ".files[${i}].path" "${OPTIONS_FILE}")")"
+        key="$(jq -r ".files[${i}].key // empty" "${OPTIONS_FILE}")"
+        dest="$(jq -r ".files[${i}].destination" "${OPTIONS_FILE}")"
+        format="$(jq -r ".files[${i}].format // empty" "${OPTIONS_FILE}")"
+        if ! safe_destination "${dest}"; then
+            log ERROR "files[${i}]: destination must be a relative path inside /config, skipped"
+            continue
+        fi
+        if [[ "${dest}" == "secrets.yaml" ]]; then
+            log ERROR "files[${i}]: secrets.yaml is managed by the secrets_yaml option, skipped"
+            continue
+        fi
+        if [[ -z "${format}" ]]; then
+            if [[ -n "${key}" ]]; then format=raw; else format=json; fi
+        fi
+        id="file-${i}"
+        file="${TEMPLATE_DIR}/${id}.ctmpl"
+        {
+            echo "{{- with secret $(hcl_string "${path}") }}"
+            if [[ -n "${key}" && "${format}" == "raw" ]]; then
+                echo "{{- index .Data.data $(hcl_string "${key}") }}"
+            elif [[ -n "${key}" ]]; then
+                echo "{{- index .Data.data $(hcl_string "${key}") | toJSONPretty }}"
+            else
+                echo '{{- .Data.data | toJSONPretty }}'
+            fi
+            echo '{{- end }}'
+        } > "${file}"
+        write_meta "${id}" "${dest}" "${format}" "[]"
+        add_template "${id}" "${file}"
+    done
+}
+
+write_agent_config() {
+    local addr ca skip interval
+    addr="$(opt '.vault_addr')"
+    ca="$(opt '.ca_cert')"
+    skip="$(opt '.tls_skip_verify' false)"
+    interval="$(opt '.render_interval' 5m)"
+    {
+        echo 'pid_file = "/tmp/vault-agent.pid"'
+        echo 'exit_after_auth = false'
+        echo 'vault {'
+        echo "  address         = $(hcl_string "${addr}")"
+        echo "  tls_skip_verify = ${skip}"
+        if [[ -n "${ca}" ]]; then
+            echo "  ca_cert         = $(hcl_string "${ca}")"
+        fi
+        echo '}'
+        echo 'auto_auth {'
+        echo '  method "approle" {'
+        echo '    config = {'
+        echo "      role_id_file_path                   = $(hcl_string "${RUN_DIR}/role_id")"
+        echo "      secret_id_file_path                 = $(hcl_string "${RUN_DIR}/secret_id")"
+        echo '      remove_secret_id_file_after_reading = false'
+        echo '    }'
+        echo '  }'
+        echo '}'
+        echo 'template_config {'
+        echo '  exit_on_retry_failure         = false'
+        echo "  static_secret_render_interval = $(hcl_string "${interval}")"
+        echo '}'
+        printf '%s\n' "${TEMPLATE_BLOCKS}"
+    } > "${RUN_DIR}/agent.hcl"
+}
+
+# --- main -------------------------------------------------------------------
+
+mkdir -p "${RUN_DIR}" "${PENDING_DIR}" "${TEMPLATE_DIR}" "${RENDER_DIR}" "${META_DIR}" "${BACKUP_DIR}"
+chmod 0700 "${RUN_DIR}" "${DATA_DIR}/rendered" "${BACKUP_DIR}"
+# Fresh start: every template is rendered and checked once, deploy.sh skips unchanged files.
+rm -f "${RENDER_DIR:?}"/* "${META_DIR:?}"/* "${PENDING_DIR:?}"/* "${TEMPLATE_DIR:?}"/*
+
+role_id="$(opt '.role_id')"
+secret_id="$(opt '.secret_id')"
+if [[ -z "$(opt '.vault_addr')" || -z "${role_id}" || -z "${secret_id}" ]]; then
+    log ERROR "vault_addr, role_id and secret_id must be set in the add-on configuration."
+    log INFO "Nothing is rendered; existing files in /config stay untouched."
+    exec sleep infinity
+fi
+
+umask 077
+printf '%s' "${role_id}" > "${RUN_DIR}/role_id"
+printf '%s' "${secret_id}" > "${RUN_DIR}/secret_id"
+unset role_id secret_id
+
+export VAULT_ADDR
+VAULT_ADDR="$(opt '.vault_addr')"
+if [[ -n "$(opt '.ca_cert')" ]]; then
+    export VAULT_CACERT
+    VAULT_CACERT="$(opt '.ca_cert')"
+fi
+if [[ "$(opt '.tls_skip_verify' false)" == "true" ]]; then
+    export VAULT_SKIP_VERIFY=true
+fi
+
+if [[ -n "$(opt '.import_token')" ]]; then
+    /usr/lib/vault-agent/import.sh || log ERROR "Import of secrets.yaml failed, see messages above."
+fi
+
+if [[ "$(opt '.secrets_yaml' false)" == "true" ]]; then
+    build_secrets_template
+fi
+build_file_templates
+
+if [[ -z "${TEMPLATE_BLOCKS}" ]]; then
+    log WARN "Neither secrets_yaml nor files are configured, nothing to render."
+    exec sleep infinity
+fi
+
+write_agent_config
+log INFO "Vault Agent config written for $(ls "${META_DIR}" | wc -l) target(s), Vault: ${VAULT_ADDR}"
+
+/usr/lib/vault-agent/action-loop.sh &
+
+level="$(opt '.log_level' info)"
+while true; do
+    vault agent -config="${RUN_DIR}/agent.hcl" -log-level="${level}" || true
+    log WARN "Vault Agent stopped, restarting in 30 seconds. Existing files stay in place."
+    sleep 30
+done
