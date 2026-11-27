@@ -30,6 +30,7 @@ the last rendered files simply stay in place and Home Assistant keeps running.
   add-on backup, they never land in `/config`.
 - Home Assistant is only restarted when the configuration check passes.
 - Secret values are never written to the log.
+- The add-on runs under its own AppArmor profile, has no ports, no host network and only the `homeassistant` API role (security rating 8). `/ssl` is mapped read-only for a custom CA certificate.
 
 ## Vault preparation
 
