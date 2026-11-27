@@ -22,4 +22,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: End-to-end test
-        run: bash tests/e2e.sh
+        # the add-on writes root-owned 0600 files into the bind mounts
+        run: sudo bash tests/e2e.sh
