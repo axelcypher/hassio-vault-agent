@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Vault address, role ID and secret ID are required fields, so the
+  configuration tab shows them without "show unused optional options".
+
 ## 0.1.1
 
 - Own AppArmor profile and read-only `/ssl` mapping (security rating 8).
