@@ -1,5 +1,5 @@
 name: Vault Agent
-version: "0.1.3"
+version: "0.1.4"
 slug: vault_agent
 description: Renders secrets.yaml and secret files from HashiCorp Vault into /config
 url: https://github.com/axelcypher/hassio-vault-agent/tree/main/vault_agent

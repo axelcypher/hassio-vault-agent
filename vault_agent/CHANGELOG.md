@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Clear log message when the Vault hostname cannot be resolved, with a
+  hint to the DNS servers of the Home Assistant network interfaces.
+
 ## 0.1.3
 
 - New option `hosts` for static host entries, for when the Home Assistant

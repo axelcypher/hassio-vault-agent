@@ -218,6 +218,13 @@ if [[ -z "${TEMPLATE_BLOCKS}" ]]; then
 fi
 
 write_agent_config
+
+vault_host="$(sed -E 's#^[a-zA-Z]+://##; s#[/:].*$##' <<< "${VAULT_ADDR}")"
+if ! getent hosts "${vault_host}" > /dev/null 2>&1; then
+    log ERROR "DNS: ${vault_host} cannot be resolved from inside Home Assistant."
+    log ERROR "DNS: check the DNS servers of every network interface under Settings > System > Network;"
+    log ERROR "DNS: the Supervisor DNS asks all of them, one server that does not know the name is enough to fail."
+fi
 log INFO "Vault Agent config written for $(ls "${META_DIR}" | wc -l) target(s), Vault: ${VAULT_ADDR}"
 
 /usr/lib/vault-agent/action-loop.sh &
