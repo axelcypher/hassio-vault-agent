@@ -81,7 +81,7 @@ write_options() {
           {name: \"google_assistant_client_email\", path: \"google-assistant\", key: \"client_email\"}],
         files: [{path: \"google-assistant\", destination: \"google/service_account.json\"}],
         on_change: \"restart\", check_config: true, allow_key_removal: false,
-        render_interval: \"5s\", tls_skip_verify: false, log_level: \"info\"
+        render_interval: \"5s\", tls_skip_verify: false, log_level: \"info\", hosts: [\"127.0.0.2 vault-alias.test\"]
       } $1" > "${WORK}/data/options.json"
 }
 
@@ -102,7 +102,9 @@ cmp -s "${WORK}/config/secrets.yaml" "${WORK}/original.yaml" || fail "secrets.ya
 pass "missing key in Vault keeps secrets.yaml and names the key"
 in_addon "jq -e '.client_email == \"ha@example.iam\"' /homeassistant/google/service_account.json" > /dev/null \
     || fail "service account JSON content"
+in_addon "grep -q vault-alias.test /etc/hosts" || fail "hosts entry missing"
 pass "file target renders the whole secret as JSON"
+pass "hosts option adds /etc/hosts entries"
 docker logs va-addon 2>&1 | grep -q "XYZ\|s3cr3t\|98765" && fail "secret value in log"
 pass "no secret values in the log"
 

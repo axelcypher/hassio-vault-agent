@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- New option `hosts` for static host entries, for when the Home Assistant
+  DNS cannot resolve an internal Vault hostname.
+
 ## 0.1.2
 
 - Vault address, role ID and secret ID are required fields, so the

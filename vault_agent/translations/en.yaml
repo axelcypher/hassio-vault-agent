@@ -45,3 +45,6 @@ configuration:
     description: Token that may write the secrets path. Imports missing keys from secrets.yaml once and is removed afterwards.
   log_level:
     name: Log level
+  hosts:
+    name: Host entries
+    description: Static entries "IP hostname" for /etc/hosts, e.g. when the Home Assistant DNS cannot resolve the Vault hostname.

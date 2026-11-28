@@ -45,3 +45,6 @@ configuration:
     description: Token mit Schreibrecht auf den Secret-Pfad. Übernimmt fehlende Schlüssel einmalig aus secrets.yaml und wird danach entfernt.
   log_level:
     name: Log-Level
+  hosts:
+    name: Host-Einträge
+    description: Feste Einträge "IP Hostname" für /etc/hosts, z. B. wenn das DNS von Home Assistant den Vault-Hostnamen nicht auflöst.

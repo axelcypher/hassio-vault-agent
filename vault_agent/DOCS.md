@@ -86,6 +86,7 @@ Enter the role ID and secret ID in the add-on configuration.
 | `ca_cert`, `tls_skip_verify` | TLS settings for Vault |
 | `import_token` | One-shot token for the secrets.yaml import, removed after use |
 | `log_level` | Vault Agent log level |
+| `hosts` | Static `/etc/hosts` entries like `10.0.0.1 vault.example.lan`, for when the Home Assistant DNS cannot resolve the Vault hostname |
 
 ### Example: Google Assistant service account
 

@@ -169,6 +169,17 @@ chmod 0700 "${RUN_DIR}" "${DATA_DIR}/rendered" "${BACKUP_DIR}"
 # Fresh start: every template is rendered and checked once, deploy.sh skips unchanged files.
 rm -f "${RENDER_DIR:?}"/* "${META_DIR:?}"/* "${PENDING_DIR:?}"/* "${TEMPLATE_DIR:?}"/*
 
+# Optional static host entries, e.g. when the Home Assistant DNS cannot resolve
+# an internal Vault hostname ("10.0.0.1 vault.example.lan").
+while IFS= read -r entry; do
+    [[ -z "${entry}" ]] && continue
+    if ! grep -qxF "${entry}" /etc/hosts; then
+        printf '%s
+' "${entry}" >> /etc/hosts
+        log INFO "hosts entry added: ${entry}"
+    fi
+done < <(jq -r '.hosts // [] | .[]' "${OPTIONS_FILE}")
+
 role_id="$(opt '.role_id')"
 secret_id="$(opt '.secret_id')"
 if [[ -z "$(opt '.vault_addr')" || -z "${role_id}" || -z "${secret_id}" ]]; then
