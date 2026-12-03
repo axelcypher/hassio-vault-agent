@@ -19,6 +19,7 @@ concurrency:
 permissions:
   contents: write
   packages: write
+  pull-requests: write # Release-PRs mit der Version in config.yaml (ci-workflows ha-addon.yml)
 
 jobs:
   ci:
