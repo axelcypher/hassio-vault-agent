@@ -1,0 +1,32 @@
+name: CI
+
+# Ruft den Standard-Workflow der Gruppe aus axelcypher/ci-workflows auf (Regeln: homelab-docs, GitHub-Repos nach Gruppen).
+# PR -> Prüfungen und Testbuild · Push dev -> Testbuild · Push main -> Prüfungen · Tag -> Release
+# In Repos namens template-* läuft nichts.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  ci:
+    if: ${{ !startsWith(github.event.repository.name, 'template-') }}
+    uses: axelcypher/ci-workflows/.github/workflows/ha-addon.yml@v1
+    with:
+      # Öffentlich: GitHub-hosted. Privat: RUNNER_PROFIL homelab = Docker-Runner, sonst Schalter CI_RUNNER (helen).
+      runs-on: ${{ github.event.repository.private && (vars.RUNNER_PROFIL == 'homelab' && '["self-hosted","homelab"]' || vars.CI_RUNNER == 'helen' && '"helen-linux"' || '"ubuntu-latest"') || '"ubuntu-latest"' }}
+      addon-dir: vault_agent
+      check-command: shellcheck -x vault_agent/rootfs/usr/bin/vault-agent-run vault_agent/rootfs/usr/lib/vault-agent/*.sh tests/e2e.sh && sudo bash tests/e2e.sh
+    secrets: inherit
