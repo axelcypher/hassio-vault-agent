@@ -15,11 +15,16 @@ hcl_string() {
 }
 
 kv_data_path() {
-    # kv_data_path <relative path below base_path>
+    # kv_data_path <path>: relative paths are below base_path, a leading "/" means
+    # below the mount root (for secrets another system issues, e.g. /server/ntfy/api-homeassistant).
     local mount base
     mount="$(opt '.kv_mount' kv)"
     base="$(opt '.base_path' homeassistant)"
-    printf '%s/data/%s/%s' "${mount}" "${base%/}" "${1#/}"
+    if [[ "$1" == /* ]]; then
+        printf '%s/data/%s' "${mount}" "${1#/}"
+    else
+        printf '%s/data/%s/%s' "${mount}" "${base%/}" "$1"
+    fi
 }
 
 safe_destination() {

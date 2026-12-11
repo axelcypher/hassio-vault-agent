@@ -77,8 +77,8 @@ Enter the role ID and secret ID in the add-on configuration.
 | `base_path` | Path below the mount that holds all Home Assistant secrets (default `homeassistant`) |
 | `secrets_yaml` | Manage `/config/secrets.yaml` (default `false`) |
 | `secrets_path` | Secret below `base_path` whose keys become `secrets.yaml` (default `secrets`) |
-| `extra_secrets` | Additional `secrets.yaml` entries: `name` (key in secrets.yaml), `path` (secret below `base_path`), `key` (field in that secret). They win over a key of the same name in the main secret |
-| `files` | Extra files: `path` (secret below `base_path`), `destination` (relative to `/config`), optional `key` (only this field) and `format` (`json` or `raw`). Without `key` the whole secret is written as JSON |
+| `extra_secrets` | Additional `secrets.yaml` entries: `name` (key in secrets.yaml), `path` (secret below `base_path`; with a leading `/` below the mount root), `key` (field in that secret). They win over a key of the same name in the main secret |
+| `files` | Extra files: `path` (secret below `base_path`; with a leading `/` below the mount root), `destination` (relative to `/config`), optional `key` (only this field) and `format` (`json` or `raw`). Without `key` the whole secret is written as JSON |
 | `on_change` | `restart` (default), `reload` (YAML reload) or `none` |
 | `check_config` | Run the Home Assistant config check before restart/reload (default `true`) |
 | `allow_key_removal` | Allow a new `secrets.yaml` with fewer keys than the live file (default `false`) |

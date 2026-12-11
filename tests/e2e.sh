@@ -52,7 +52,10 @@ vault_cli secrets enable -path=kv kv-v2 > /dev/null
 vault_cli auth enable approle > /dev/null
 docker exec -i -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="${ROOT_TOKEN}" va-vault \
     vault policy write homeassistant-agent - < vault/homeassistant-agent.hcl > /dev/null
-vault_cli write auth/approle/role/homeassistant token_policies=homeassistant-agent token_ttl=1h > /dev/null
+# Second policy for a secret outside base_path (path with a leading "/").
+printf 'path "kv/data/shared/*" {\n  capabilities = ["read"]\n}\n' | docker exec -i -e VAULT_ADDR=http://127.0.0.1:8200 \
+    -e VAULT_TOKEN="${ROOT_TOKEN}" va-vault vault policy write e2e-shared - > /dev/null
+vault_cli write auth/approle/role/homeassistant token_policies=homeassistant-agent,e2e-shared token_ttl=1h > /dev/null
 ROLE_ID="$(vault_cli read -field=role_id auth/approle/role/homeassistant/role-id)"
 SECRET_ID="$(vault_cli write -f -field=secret_id auth/approle/role/homeassistant/secret-id)"
 
@@ -60,6 +63,7 @@ SECRET_ID="$(vault_cli write -f -field=secret_id auth/approle/role/homeassistant
 vault_cli kv put -mount=kv homeassistant/secrets mysql_string=mysql://ha oauth_secret=s3cr3t-oauth > /dev/null
 vault_cli kv put -mount=kv homeassistant/google-assistant private_key=$'-----BEGIN-----\nXYZ\n-----END-----\n' \
     client_email=ha@example.iam type=service_account > /dev/null
+vault_cli kv put -mount=kv shared/ntfy TOKEN=tk_e2etoken > /dev/null
 
 mkdir -p "${WORK}/config" "${WORK}/data"
 cat > "${WORK}/config/secrets.yaml" << 'EOF'
@@ -78,7 +82,8 @@ write_options() {
         kv_mount: \"kv\", base_path: \"homeassistant\", secrets_yaml: true, secrets_path: \"secrets\",
         extra_secrets: [
           {name: \"google_assistant_private_key\", path: \"google-assistant\", key: \"private_key\"},
-          {name: \"google_assistant_client_email\", path: \"google-assistant\", key: \"client_email\"}],
+          {name: \"google_assistant_client_email\", path: \"google-assistant\", key: \"client_email\"},
+          {name: \"ntfy_token\", path: \"/shared/ntfy\", key: \"TOKEN\"}],
         files: [{path: \"google-assistant\", destination: \"google/service_account.json\"}],
         on_change: \"restart\", check_config: true, allow_key_removal: false,
         render_interval: \"5s\", tls_skip_verify: false, log_level: \"info\", hosts: [\"127.0.0.2 vault-alias.test\"]
@@ -105,7 +110,7 @@ in_addon "jq -e '.client_email == \"ha@example.iam\"' /homeassistant/google/serv
 in_addon "grep -q vault-alias.test /etc/hosts" || fail "hosts entry missing"
 pass "file target renders the whole secret as JSON"
 pass "hosts option adds /etc/hosts entries"
-docker logs va-addon 2>&1 | grep -q "XYZ\|s3cr3t\|98765" && fail "secret value in log"
+docker logs va-addon 2>&1 | grep -q "XYZ\|s3cr3t\|98765\|tk_e2etoken" && fail "secret value in log"
 pass "no secret values in the log"
 
 # --- 2: one-shot import adds the key, then no change -> no restart -----------
@@ -132,6 +137,8 @@ in_addon "yq -e '.secure_devices_pin == 98765' /homeassistant/secrets.yaml" > /d
 in_addon "yq -e '.google_assistant_client_email == \"ha@example.iam\"' /homeassistant/secrets.yaml" > /dev/null || fail "extra_secrets must win"
 pass "new keys rendered, backup written, one config check plus restart"
 pass "extra_secrets override keys of the same name without duplicates"
+in_addon "yq -e '.ntfy_token == \"tk_e2etoken\"' /homeassistant/secrets.yaml" > /dev/null || fail "absolute extra_secrets path"
+pass "extra_secrets path with a leading / is read from the mount root"
 
 # --- 3: change in Vault -> update and restart --------------------------------
 : > "${WORK}/log/requests.log"
