@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- `extra_secrets` and `files`: a `path` with a leading `/` is read from the
+  mount root instead of below `base_path`, for secrets another system issues
+  (e.g. `/server/ntfy/api-homeassistant`). The Vault policy must allow it.
+
 ## 0.1.4
 
 - Clear log message when the Vault hostname cannot be resolved, with a
