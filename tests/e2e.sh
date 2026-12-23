@@ -122,9 +122,6 @@ docker logs va-addon 2>&1 | grep -q "import: added to kv/homeassistant/secrets: 
 vault_cli kv get -mount=kv -field=mysql_string homeassistant/secrets | grep -q "mysql://ha" || fail "import overwrote values"
 grep -q "POST /addons/self/options" "${WORK}/log/requests.log" || fail "import_token not cleared"
 pass "import adds only missing keys and clears the token"
-# Values are identical, only comments/format differ -> not rewritten, no restart.
-grep -q "hand written" "${WORK}/config/secrets.yaml" && docker logs va-addon 2>&1 | grep -q "secrets.yaml: unchanged" \
-    || true
 # extra google keys are new -> one rewrite and exactly one restart
 wait_for 30 "grep -q google_assistant_private_key /homeassistant/secrets.yaml" || fail "extra secrets not rendered"
 sleep 8
