@@ -24,15 +24,21 @@ If Vault is unreachable, the last rendered files stay in place.
 | --- | --- |
 | [`vault_agent/`](vault_agent) | The add-on (config, Dockerfile, scripts, docs) |
 | [`vault/homeassistant-agent.hcl`](vault/homeassistant-agent.hcl) | Read-only Vault policy for the AppRole |
+| [`tests/test_scripts.py`](tests/test_scripts.py) | Tests of the scripts without Docker: failures, broken input, restarts, the import |
 | [`tests/e2e.sh`](tests/e2e.sh) | End-to-end test against a Vault dev server and a fake Supervisor (needs Docker) |
 
 ## Development
 
 ```bash
+sudo python3 -m unittest discover -s tests
 bash tests/e2e.sh
 ```
 
-The test builds the image, starts a Vault dev server, and checks: missing keys
+The first command runs the scripts in a sandbox (Linux, 20 seconds, needs `jq`,
+`curl` and [yq v4](https://github.com/mikefarah/yq)). Known bugs are marked as
+expected failures and named `BUG HA-<n>`.
+
+The second one builds the image, starts a Vault dev server, and checks: missing keys
 keep the live file, the one-shot import, change detection with backup and a
 single restart, and that Vault being down leaves the files untouched.
 
