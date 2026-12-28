@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+
+- A failed configuration check, restart or reload is tried again (after 5, 15 and
+  then every 60 minutes; a refused restart or reload three times in total), also
+  after a restart of the add-on. Before, one failure meant that Home Assistant
+  kept running with the old secrets.
+- A restart or reload refused by the Supervisor is logged as an error.
+
 ## 0.1.5
 
 - `extra_secrets` and `files`: a `path` with a leading `/` is read from the

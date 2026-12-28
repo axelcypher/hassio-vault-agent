@@ -425,16 +425,14 @@ class RestartOfHomeAssistant(AddonTest):
         self.change(on_change="none")
         self.assertEqual(self.loop()[1], [])
 
-    @unittest.expectedFailure
     def test_refused_restart_is_reported(self):
-        """BUG HA-2: the Supervisor refuses the restart (HTTP 400), the log only says "Restarting"."""
+        """The Supervisor refuses the restart (HTTP 400)."""
         self.supervisor.answers["/core/restart"] = self.REFUSED
         self.change()
         self.assertIn("[ERROR]", self.loop()[0])
 
-    @unittest.expectedFailure
     def test_failed_check_or_restart_is_made_up_for(self):
-        """BUG HA-2: one failed check or restart, and Home Assistant keeps running with the old secrets for good."""
+        """Also across a restart of the add-on: every loop() is a new process."""
         for path in RESTART:
             with self.subTest(path):
                 self.supervisor.answers = {path: self.REFUSED}
@@ -442,6 +440,16 @@ class RestartOfHomeAssistant(AddonTest):
                 self.loop()
                 self.supervisor.answers = {}
                 self.assertEqual(self.loop()[1], RESTART)
+
+    def test_waits_before_the_next_attempt(self):
+        """A lasting problem does not call the Supervisor every 5 seconds."""
+        for path, calls in ((RESTART[0], RESTART[:1]), (RESTART[1], RESTART)):
+            with self.subTest(path):
+                self.supervisor.answers = {path: self.REFUSED}
+                self.change()
+                log, called = self.loop(rounds=6)
+                self.assertEqual(called, calls)
+                self.assertIn("next attempt in 5 minutes", log)
 
     @unittest.expectedFailure
     def test_config_check_can_be_switched_off(self):
