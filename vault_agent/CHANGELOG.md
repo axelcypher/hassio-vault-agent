@@ -7,6 +7,9 @@
   after a restart of the add-on. Before, one failure meant that Home Assistant
   kept running with the old secrets.
 - A restart or reload refused by the Supervisor is logged as an error.
+- A failed configuration check no longer writes the answer of Home Assistant to
+  the log. It contains the affected configuration with the resolved `!secret`
+  values.
 
 ## 0.1.5
 

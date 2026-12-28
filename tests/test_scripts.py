@@ -402,7 +402,7 @@ class RestartOfHomeAssistant(AddonTest):
         self.assertEqual({token for *_, token in self.supervisor.requests}, {"Bearer the-supervisor-token"})
 
     def test_no_restart_when_the_config_check_does_not_pass(self):
-        for answer in ((400, '{"result": "error", "message": "Invalid config for [mqtt]"}'),
+        for answer in ((400, '{"result": "error", "message": "Invalid config for [mqtt]: got \'n3w-passw0rd\'"}'),
                        (502, "<html>Bad Gateway</html>"), (200, "")):
             with self.subTest(answer):
                 self.supervisor.answers["/core/check"] = answer
@@ -410,6 +410,7 @@ class RestartOfHomeAssistant(AddonTest):
                 log, calls = self.loop()
                 self.assertEqual(set(calls), {"/core/check"})
                 self.assertIn("config check failed, no restart/reload", log)
+                self.assertNotIn("n3w-passw0rd", log)
 
     def test_loop_survives_a_supervisor_that_is_not_there(self):
         self.change()

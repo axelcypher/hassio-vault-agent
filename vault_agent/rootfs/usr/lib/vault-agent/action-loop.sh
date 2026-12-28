@@ -26,7 +26,8 @@ config_ok() {
     if [[ "$(jq -r '.result // empty' <<< "${result}" 2> /dev/null)" == "ok" ]]; then
         return 0
     fi
-    log ERROR "Home Assistant config check failed, no restart/reload: $(jq -r '.message // .' <<< "${result}" 2> /dev/null)"
+    # The answer contains the configuration with resolved !secret values, never log it.
+    log ERROR "Home Assistant config check failed, no restart/reload. Details: Developer tools > YAML > Check configuration"
     return 1
 }
 
