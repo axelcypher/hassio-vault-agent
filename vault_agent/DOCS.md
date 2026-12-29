@@ -28,7 +28,9 @@ the last rendered files simply stay in place and Home Assistant keeps running.
 - Before a live file is replaced, a copy goes to the add-on data
   (`/data/backups/<target>/`, ten copies kept). The copies are part of the
   add-on backup, they never land in `/config`.
-- Home Assistant is only restarted when the configuration check passes.
+- Home Assistant is only restarted when the configuration check passes. A failed
+  check, restart or reload is tried again after 5, 15 and then every 60 minutes
+  (a refused restart or reload three times in total).
 - Secret values are never written to the log.
 - The add-on runs under its own AppArmor profile, has no ports, no host network and only the `homeassistant` API role (security rating 8). `/ssl` is mapped read-only for a custom CA certificate.
 

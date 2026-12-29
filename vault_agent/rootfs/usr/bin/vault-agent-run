@@ -172,7 +172,8 @@ write_agent_config() {
 mkdir -p "${RUN_DIR}" "${PENDING_DIR}" "${TEMPLATE_DIR}" "${RENDER_DIR}" "${META_DIR}" "${BACKUP_DIR}"
 chmod 0700 "${RUN_DIR}" "${DATA_DIR}/rendered" "${BACKUP_DIR}"
 # Fresh start: every template is rendered and checked once, deploy.sh skips unchanged files.
-rm -f "${RENDER_DIR:?}"/* "${META_DIR:?}"/* "${PENDING_DIR:?}"/* "${TEMPLATE_DIR:?}"/*
+# A restart or reload that is still pending stays.
+rm -f "${RENDER_DIR:?}"/* "${META_DIR:?}"/* "${TEMPLATE_DIR:?}"/*
 
 # Optional static host entries, e.g. when the Home Assistant DNS cannot resolve
 # an internal Vault hostname ("10.0.0.1 vault.example.lan").

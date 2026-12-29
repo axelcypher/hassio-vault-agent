@@ -11,7 +11,7 @@ RUN_DIR="${VA_RUN_DIR:-/run/vault-agent}"
 RENDER_DIR="${DATA_DIR}/rendered"
 META_DIR="${DATA_DIR}/meta"
 BACKUP_DIR="${DATA_DIR}/backups"
-PENDING_DIR="${RUN_DIR}/pending"
+PENDING_DIR="${DATA_DIR}/pending"
 TEMPLATE_DIR="${RUN_DIR}/templates"
 
 opt() {
@@ -33,9 +33,9 @@ log() {
 }
 
 supervisor_call() {
-    # supervisor_call <method> <path> [json body]
+    # supervisor_call <method> <path> [json body]; fails on an HTTP error too
     local method="$1" path="$2" body="${3:-}"
-    local args=(-sS -X "${method}" -H "Authorization: Bearer ${SUPERVISOR_TOKEN:-}" -H "Content-Type: application/json")
+    local args=(-sS --fail-with-body --connect-timeout 10 --max-time 900 -X "${method}" -H "Authorization: Bearer ${SUPERVISOR_TOKEN:-}" -H "Content-Type: application/json")
     if [[ -n "${body}" ]]; then
         args+=(-d "${body}")
     fi
